@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from openai import OpenAI
 from pydantic import BaseModel
 
 from db_inventario import consultar_inventario_ferreyros
@@ -18,13 +19,45 @@ load_dotenv()
 logger = logging.getLogger("uvicorn.error")
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
+FOUNDRY_PROJECT_ENDPOINT = os.environ["FOUNDRY_PROJECT_ENDPOINT"].rstrip("/")
+FOUNDRY_FEATURES_HEADER = (
+    "A2AAgents=V1Preview,WorkflowAgents=V1Preview,DraftAgents=V1Preview,"
+    "VoiceAgents=V1Preview,DigitalWorker=V1Preview,GitHubCopilot=V1Preview,"
+    "Skills=V1Preview,MicrosoftCopilot=V1Preview,ModelRouterControls=V1Preview"
+)
 
 app = FastAPI(title="Asistente Empresarial Ferreyros")
 
-project = AIProjectClient(
-    endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
-    credential=DefaultAzureCredential(),
-)
+_project_client: AIProjectClient | None = None
+
+
+def _get_project_client() -> AIProjectClient:
+    global _project_client
+    if _project_client is None:
+        _project_client = AIProjectClient(
+            endpoint=FOUNDRY_PROJECT_ENDPOINT,
+            credential=DefaultAzureCredential(),
+        )
+    return _project_client
+
+
+def _get_openai_client(agent_name: str) -> OpenAI:
+    api_key = os.environ.get("AZURE_AI_API_KEY", "").strip()
+    if api_key:
+        # Autenticación directa por API Key para entornos Serverless (Vercel) sin az login
+        return OpenAI(
+            api_key=api_key,
+            base_url=f"{FOUNDRY_PROJECT_ENDPOINT}/agents/{agent_name}/endpoint/protocols/openai",
+            default_query={"api-version": "v1"},
+            default_headers={
+                "api-key": api_key,
+                "Foundry-Features": FOUNDRY_FEATURES_HEADER,
+            },
+        )
+
+    # Respaldo local mediante Entra ID (DefaultAzureCredential)
+    return _get_project_client().get_openai_client(agent_name=agent_name)
+
 
 AGENTS = {
     "agente1": os.environ["AGENT_1_NAME"],
@@ -108,7 +141,7 @@ def chat(req: ChatRequest):
             )
 
     try:
-        client = project.get_openai_client(agent_name=AGENTS[req.agent])
+        client = _get_openai_client(agent_name=AGENTS[req.agent])
         request_kwargs: dict[str, Any] = {"input": clean_message}
         if prev_id:
             request_kwargs["previous_response_id"] = prev_id
