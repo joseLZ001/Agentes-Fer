@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente Empresarial Ferreyros</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Asistente Empresarial Ferreyros</h1>
+      <div class="controls">
+        <div class="agent-picker">
+          <label for="agent">Agente:</label>
+          <select id="agent">
+            <option value="agente1">Fer-Catalogo (Catálogo de maquinaria)</option>
+            <option value="agente2">Fer-Desarrollo (Documentación técnica)</option>
+          </select>
+        </div>
+        <button type="button" id="new-chat">Nueva conversación</button>
+      </div>
+    </header>
+
+    <section id="messages" class="messages"></section>
+
+    <form id="chat-form">
+      <input id="message" type="text" placeholder="Escribe tu pregunta..." autocomplete="off" required>
+      <button type="submit" id="send">Enviar</button>
+    </form>
+  </main>
+  <script src="/static/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de Consulta de Inventario Ferreyros",
+    "version": "1.0.0",
+    "description": "Especificación OpenAPI 3.0 de solo lectura para consultar en tiempo real el stock, precios referenciales, sucursales y tiempos de entrega de maquinaria Caterpillar desde la vista vw_stock_disponible en Supabase (PostgreSQL)."
+  },
+  "servers": [
+    {
+      "url": "https://tu-proyecto.vercel.app",
+      "description": "Servidor desplegado en Vercel"
+    },
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Servidor local de desarrollo"
+    }
+  ],
+  "paths": {
+    "/api/inventario": {
+      "get": {
+        "operationId": "consultar_inventario_ferreyros",
+        "summary": "Consultar inventario disponible de maquinaria Caterpillar",
+        "description": "Ejecuta una consulta de solo lectura (SELECT parametrizado) sobre la vista vw_stock_disponible filtrando opcionalmente por modelo, ciudad, sector y modalidad comercial.",
+        "parameters": [
+          {
+            "name": "modelo",
+            "in": "query",
+            "required": false,
+            "description": "Nombre o fragmento del modelo Caterpillar (ej. 'Caterpillar 320', '797F', 'D6').",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "description": "Ciudad de la sucursal ('Lima', 'Arequipa', 'Trujillo', 'Cajamarca', 'Cusco').",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "description": "Sector operativo ('Minería', 'Construcción', 'Agrícola', 'Energía', 'Marino').",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "modalidad",
+            "in": "query",
+            "required": false,
+            "description": "Modalidad comercial ('Venta', 'Alquiler', 'Venta / Alquiler').",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado estructurado de la consulta al inventario (status 'ok', 'sin_resultados' o 'error_conexion').",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventarioResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "InventarioItem": {
+        "type": "object",
+        "properties": {
+          "id_inventario": { "type": "integer" },
+          "modelo_cat": { "type": "string" },
+          "tipo_equipo": { "type": "string" },
+          "sector": { "type": "string" },
+          "sucursal": { "type": "string" },
+          "ciudad": { "type": "string" },
+          "region": { "type": "string" },
+          "telefono_contacto": { "type": "string" },
+          "unidades_disponibles": { "type": "integer" },
+          "hay_stock": { "type": "boolean" },
+          "estado_stock": { "type": "string" },
+          "modalidad_comercial": { "type": "string" },
+          "precio_referencial_usd": { "type": "number", "format": "double" },
+          "precio_referencial_formateado": { "type": "string" },
+          "tiempo_entrega_dias": { "type": "integer" },
+          "ultima_actualizacion": { "type": "string", "format": "date-time" },
+          "ultima_actualizacion_legible": { "type": "string" }
+        }
+      },
+      "InventarioResponse": {
+        "type": "object",
+        "required": ["status", "total_resultados", "resultados"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "sin_resultados", "error_conexion"]
+          },
+          "mensaje": { "type": "string" },
+          "total_resultados": { "type": "integer" },
+          "filtros_aplicados": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "nullable": true }
+          },
+          "resultados": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InventarioItem" }
+          }
+        }
+      }
+    }
+  }
+}
